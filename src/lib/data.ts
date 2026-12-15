@@ -56,7 +56,7 @@ export async function catalogue() {
       delivery_enabled: false,
       delivery_cents: null,
     },
-    products: products as Product[],
+    products: (products || []).map(p => ({...p, variants: (p.variants || []).filter((v: {active:boolean}) => v.active)})) as Product[],
     services: (services || []).map((s) => ({
       ...s,
       length_surcharge_cents:

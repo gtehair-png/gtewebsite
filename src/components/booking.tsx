@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { type Service, eur, serviceTotal } from "@/lib/catalogue";
 import { Dialog } from "./dialog";
@@ -27,6 +27,34 @@ export function Booking({
     [message, setMessage] = useState(""),
     [customer, setCustomer] = useState<Record<string, FormDataEntryValue>>({}),
     [key] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    if (!day || !connected) return;
+    let cancelled = false;
+    async function refreshSlots() {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const data = await api(
+          `availability?service=${encodeURIComponent(s.id)}&day=${day}`,
+        );
+        if (cancelled) return;
+        setSlots(data.slots);
+        setSlot((current) =>
+          data.slots.some((v: { starts_at: string }) => v.starts_at === current)
+            ? current
+            : "",
+        );
+      } catch {
+        /* The server revalidates the selected slot before checkout. */
+      }
+    }
+    const timer = setInterval(() => void refreshSlots(), 15000);
+    window.addEventListener("focus", refreshSlots);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener("focus", refreshSlots);
+    };
+  }, [day, connected, s.id]);
   const total = s.price_cents === null ? null : serviceTotal(s, long);
   return (
     <Dialog label="BOOK AN APPOINTMENT" onClose={close}>

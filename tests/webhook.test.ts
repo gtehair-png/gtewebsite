@@ -10,6 +10,10 @@ vi.mock("@/lib/server", () => ({
 vi.mock("@/lib/email", () => ({
   deliverEmails: vi.fn().mockResolvedValue({ sent: 0 }),
 }));
+vi.mock("next/server", async (original) => ({
+  ...await original<typeof import("next/server")>(),
+  after: vi.fn(),
+}));
 const secret = "whsec_local_test_only";
 beforeEach(() => {
   process.env.STRIPE_WEBHOOK_SECRET = secret;

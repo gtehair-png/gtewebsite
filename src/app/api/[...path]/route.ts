@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { randomBytes, createHash } from "node:crypto";
 import {
@@ -19,6 +19,7 @@ import {
   serviceInput,
 } from "@/lib/validation";
 import { deliverEmails } from "@/lib/email";
+import { safeSyncCalendar } from "@/lib/google-calendar";
 export const runtime = "nodejs";
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 async function handler(request: Request, path: string) {
@@ -360,6 +361,7 @@ async function handler(request: Request, path: string) {
         p_action: v.action,
         p_start: v.start || null,
       });
+      after(async () => { await safeSyncCalendar(); });
       return NextResponse.json({ ok: true });
     }
     if (path === "admin/manual") {
@@ -393,6 +395,7 @@ async function handler(request: Request, path: string) {
       });
       const { error } = await db().rpc("confirm_manual", { p_id: r.id });
       if (error) throw error;
+      after(async () => { await safeSyncCalendar(); });
       return NextResponse.json({ ok: true });
     }
     if (path === "admin/block") {
@@ -408,6 +411,12 @@ async function handler(request: Request, path: string) {
         p_end: v.end,
         p_reason: v.reason,
       });
+      return NextResponse.json({ ok: true });
+    }
+    if (path === "admin/unblock") {
+      const id = z.uuid().parse(body.id);
+      const { error } = await db().from("blocked_dates").delete().eq("id", id);
+      if (error) throw new Error("Unable to remove blocked time.");
       return NextResponse.json({ ok: true });
     }
     if (path === "admin/delete-hours") {

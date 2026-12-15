@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { stripe, db, rpc } from "@/lib/server";
 import { deliverEmails } from "@/lib/email";
+import { safeSyncCalendar } from "@/lib/google-calendar";
 import type Stripe from "stripe";
 export async function POST(request: Request) {
   let event: Stripe.Event;
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
           p_id: failed.metadata.record_id,
         });
     }
+    after(async () => { await safeSyncCalendar(); });
     await deliverEmails();
     return NextResponse.json({ received: true });
   } catch {

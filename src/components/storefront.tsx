@@ -33,14 +33,18 @@ export async function api(path: string, body?: unknown) {
   return data;
 }
 export function Storefront({
-  products,
-  services,
-  connected,
+  products: initialProducts,
+  services: initialServices,
+  connected: initiallyConnected,
   initialTab = "hair",
   initialProduct = null,
-  bookingPolicy = { version: "1", content: policies, approved: false },
-  deposit = 500,
-  fulfilment = {
+  bookingPolicy: initialBookingPolicy = {
+    version: "1",
+    content: policies,
+    approved: false,
+  },
+  deposit: initialDeposit = 500,
+  fulfilment: initialFulfilment = {
     collection_enabled: false,
     delivery_enabled: false,
     delivery_cents: null,
@@ -59,15 +63,58 @@ export function Storefront({
     delivery_cents: number | null;
   };
 }) {
+  const [live, setLive] = useState({
+    products: initialProducts,
+    services: initialServices,
+    connected: initiallyConnected,
+    bookingPolicy: initialBookingPolicy,
+    deposit: initialDeposit,
+    fulfilment: initialFulfilment,
+  });
+  const { products, services, connected, bookingPolicy, deposit, fulfilment } =
+    live;
+  useEffect(() => {
+    let controller: AbortController | null = null;
+    async function refresh() {
+      if (document.visibilityState === "hidden" || controller) return;
+      controller = new AbortController();
+      try {
+        const response = await fetch("/api/catalogue", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (response.ok) setLive(await response.json());
+      } catch {
+        /* Keep the last valid catalogue during a temporary outage. */
+      } finally {
+        controller = null;
+      }
+    }
+    const interval = setInterval(() => void refresh(), 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(interval);
+      controller?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const [tab, setTab] = useState<"hair" | "appointments">(initialTab),
     [menu, setMenu] = useState(false),
     [bagOpen, setBagOpen] = useState(false),
-    [product, setProduct] = useState<Product | null>(initialProduct),
-    [service, setService] = useState<Service | null>(null),
+    [selectedProduct, setProduct] = useState<Product | null>(initialProduct),
+    [selectedService, setService] = useState<Service | null>(null),
     [extensions, setExtensions] = useState(false),
     [bag, setBag] = useState<BagItem[]>([]),
     [hydrated, setHydrated] = useState(false),
     [cookies, setCookies] = useState(false);
+  const product = selectedProduct
+    ? products.find((p) => p.id === selectedProduct.id) || null
+    : null;
+  const service = selectedService
+    ? services.find((s) => s.id === selectedService.id) || null
+    : null;
   const router = useRouter();
   function chooseTab(next: "hair" | "appointments") {
     setTab(next);

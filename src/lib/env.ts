@@ -27,6 +27,9 @@ export const environmentSchema = z.object({
   ENABLE_LIVE_PAYMENTS: z.enum(["true", "false"]).default("false"),
   RESEND_DOMAIN_VERIFIED: z.enum(["true", "false"]).default("false"),
   CRON_SECRET: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  CALENDAR_TOKEN_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
 });
 export function env() {
   const result = environmentSchema.safeParse(

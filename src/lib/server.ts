@@ -89,6 +89,12 @@ export async function limit(request: Request, bucket: string, max = 15) {
 }
 export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin !== new URL(site()).origin)
+  const configuredOrigin = new URL(site());
+  const allowed = new Set([configuredOrigin.origin]);
+  if (["gtehair.co.uk", "www.gtehair.co.uk"].includes(configuredOrigin.hostname)) {
+    allowed.add("https://gtehair.co.uk");
+    allowed.add("https://www.gtehair.co.uk");
+  }
+  if (!origin || !allowed.has(origin))
     throw new Error("Request origin is not allowed");
 }

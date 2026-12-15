@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./storefront";
 import { eur } from "@/lib/catalogue";
+import { GoogleCalendarPanel } from "./admin-calendar";
 type Row = Record<string, unknown>;
 const templates: Record<string, Row> = {
   customers: { id: "", name: "", phone: null },
@@ -10,7 +11,7 @@ const templates: Record<string, Row> = {
     slug: "",
     name: "",
     description: "",
-    price_cents: 3700,
+    price_cents: 0,
     sale_price_cents: null,
     image_url: null,
     active: false,
@@ -38,7 +39,7 @@ const templates: Record<string, Row> = {
     length_option: false,
     active: true,
   },
-  business_hours: { weekday: 1, opens: "09:00", closes: "17:00" },
+  business_hours: { weekday: 1, opens: "", closes: "" },
   business_settings: {
     key: "booking",
     value: {
@@ -60,12 +61,19 @@ export function Admin({
     [message, setMessage] = useState(""),
     [edit, setEdit] = useState(""),
     [busy, setBusy] = useState(false),
-    [search, setSearch] = useState("");
+    [search, setSearch] = useState(""),
+    [loadError, setLoadError] = useState(""),
+    [loading, setLoading] = useState(true),
+    [photoBusy, setPhotoBusy] = useState(false);
   async function load() {
     try {
       setData(await api("admin/data"));
-    } catch {
+      setLoadError("");
+    } catch (e) {
       setData(null);
+      setLoadError((e as Error).message);
+    } finally {
+      setLoading(false);
     }
   }
   useEffect(() => {
@@ -96,17 +104,21 @@ export function Admin({
           : result.message || "SAVED",
       );
       await load();
+      return true;
     } catch (e) {
       setMessage((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
   }
+  if (loading) return <p role="status">LOADING PRIVATE ADMINISTRATION…</p>;
   if (!data)
     return (
       <>
         <h1>GTE HAIR / ADMIN</h1>
         <p>PRIVATE BUSINESS ACCESS</p>
+        {loadError && <p role="status">{loadError}</p>}
         <form
           style={{ maxWidth: 430 }}
           onSubmit={async (e) => {
@@ -166,23 +178,120 @@ export function Admin({
           </div>
         ))}
       </div>
-      <nav className="admin-tabs" aria-label="Administration">
-        {Object.keys(data)
-          .filter((t) => !t.startsWith("_"))
-          .map((t) => (
-            <button
-              key={t}
-              className={tab === t ? "selected" : ""}
-              onClick={() => {
-                setTab(t);
-                setEdit("");
-                setSearch("");
-              }}
-            >
-              {t.replaceAll("_", " ").toUpperCase()}
-            </button>
-          ))}
+      <nav className="admin-primary" aria-label="Business sections">
+        <button
+          className={
+            ["products", "product_variants"].includes(tab) ? "selected" : ""
+          }
+          onClick={() => {
+            setTab("products");
+            setEdit("");
+            setSearch("");
+          }}
+        >
+          HAIR PRODUCTS
+        </button>
+        <button
+          className={
+            [
+              "appointments",
+              "services",
+              "service_options",
+              "business_hours",
+              "blocked_dates",
+              "calendar",
+            ].includes(tab)
+              ? "selected"
+              : ""
+          }
+          onClick={() => {
+            setTab("appointments");
+            setEdit("");
+            setSearch("");
+          }}
+        >
+          APPOINTMENTS
+        </button>
       </nav>
+      <p className="admin-help">
+        Changes save to Supabase. Published items update on open storefronts
+        within 15 seconds and on the next visit.
+      </p>
+      <nav className="admin-tabs" aria-label="Administration">
+        {(["products", "product_variants"].includes(tab)
+          ? ["products", "product_variants"]
+          : [
+                "appointments",
+                "services",
+                "service_options",
+                "business_hours",
+                "blocked_dates",
+                "calendar",
+              ].includes(tab)
+            ? [
+                "appointments",
+                "services",
+                "service_options",
+                "business_hours",
+                "blocked_dates",
+                "calendar",
+              ]
+            : [tab]
+        ).map((t) => (
+          <button
+            key={t}
+            className={tab === t ? "selected" : ""}
+            onClick={() => {
+              setTab(t);
+              setEdit("");
+              setSearch("");
+            }}
+          >
+            {(
+              {
+                products: "PRODUCTS",
+                product_variants: "VARIANTS & STOCK",
+                business_hours: "WORKING HOURS",
+                blocked_dates: "BLOCKED DATES",
+                service_options: "LENGTH OPTIONS",
+                calendar: "CALENDARS",
+              } as Record<string, string>
+            )[t] || t.toUpperCase()}
+          </button>
+        ))}
+      </nav>
+      <details className="admin-advanced">
+        <summary>ORDERS, CUSTOMERS & BUSINESS SETTINGS</summary>
+        <nav className="admin-tabs" aria-label="Additional administration">
+          {Object.keys(data)
+            .filter(
+              (t) =>
+                !t.startsWith("_") &&
+                ![
+                  "products",
+                  "product_variants",
+                  "appointments",
+                  "services",
+                  "service_options",
+                  "business_hours",
+                  "blocked_dates",
+                  "calendar",
+                ].includes(t),
+            )
+            .map((t) => (
+              <button
+                key={t}
+                onClick={() => {
+                  setTab(t);
+                  setEdit("");
+                  setSearch("");
+                }}
+              >
+                {t.replaceAll("_", " ").toUpperCase()}
+              </button>
+            ))}
+        </nav>
+      </details>
       {message && (
         <p role="status" className="notice">
           {message}
@@ -194,7 +303,20 @@ export function Admin({
       </label>
       {templates[tab] && tab !== "customers" && (
         <button
-          onClick={() => setEdit(JSON.stringify(templates[tab], null, 2))}
+          onClick={() =>
+            setEdit(
+              JSON.stringify(
+                {
+                  ...templates[tab],
+                  ...(["products", "services"].includes(tab)
+                    ? { id: crypto.randomUUID() }
+                    : {}),
+                },
+                null,
+                2,
+              ),
+            )
+          }
         >
           ADD {tab.replaceAll("_", " ").toUpperCase()}
         </button>
@@ -212,57 +334,30 @@ export function Admin({
               const value = Object.fromEntries(
                 Object.entries(raw).filter(([k]) => allowed.includes(k)),
               );
-              await action("admin/save", { table: tab, value });
+              const saved = await action("admin/save", { table: tab, value });
+              if (saved) setEdit("");
             } catch {
               setMessage("Please provide valid JSON and required fields.");
             }
           }}
         >
-          <p>
-            EDITABLE FIELDS · PRICES ARE INTEGER EURO CENTS. DURATIONS ARE
-            MINUTES.
-          </p>
-          <RecordFields value={edit} change={setEdit} />
-          <button className="primary" disabled={busy}>
+          <p>EDIT DETAILS · PRICES IN EURO. DURATIONS IN MINUTES.</p>
+          <RecordFields value={edit} change={setEdit} data={data} />
+          {tab === "products" && (
+            <ProductPhoto
+              edit={edit}
+              change={setEdit}
+              message={setMessage}
+              uploadingChanged={setPhotoBusy}
+            />
+          )}
+          <button className="primary" disabled={busy || photoBusy}>
             SAVE RECORD
           </button>
           <button type="button" onClick={() => setEdit("")}>
             CLOSE EDITOR
           </button>
         </form>
-      )}
-      {tab === "products" && (
-        <label>
-          UPLOAD PRODUCT PHOTOGRAPH
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              if (file.size > 5 * 1024 * 1024) {
-                setMessage("Maximum image size is 5 MB.");
-                return;
-              }
-              try {
-                const upload = await api("admin/upload", {
-                  filename: file.name,
-                });
-                const r = await fetch(upload.signedUrl, {
-                  method: "PUT",
-                  headers: { "Content-Type": file.type },
-                  body: file,
-                });
-                if (!r.ok) throw new Error("Upload failed");
-                setMessage(
-                  `IMAGE UPLOADED. USE THIS URL IN THE PRODUCT: ${upload.publicUrl}`,
-                );
-              } catch (e) {
-                setMessage((e as Error).message);
-              }
-            }}
-          />
-        </label>
       )}
       {tab === "newsletter_subscribers" && (
         <>
@@ -276,200 +371,208 @@ export function Admin({
           <Campaign action={action} />
         </>
       )}
-      {tab === "calendar" && <Calendar rows={data.appointment_reservations} />}
-      <div className="admin-table">
-        <table>
-          <thead>
-            <tr>
-              <th>RECORD</th>
-              <th>DETAILS</th>
-              <th>ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data[tab]
-              .filter((row) =>
-                JSON.stringify(row)
-                  .toLowerCase()
-                  .includes(search.toLowerCase()),
-              )
-              .map((row, index) => (
-                <tr key={String(row.id || row.key || index)}>
-                  <td>
-                    {String(
-                      row.name ||
-                        row.reference ||
-                        row.email ||
-                        row.key ||
-                        row.id,
-                    )}
-                  </td>
-                  <td>
-                    <pre
-                      style={{
-                        whiteSpace: "pre-wrap",
-                        maxWidth: 600,
-                        fontSize: 10,
-                      }}
-                    >
-                      {JSON.stringify(row, null, 2)}
-                    </pre>
-                  </td>
-                  <td>
-                    {tab === "customers" && (
-                      <button
-                        onClick={() =>
-                          action("admin/history", { email: row.email })
-                        }
-                      >
-                        VIEW HISTORY
-                      </button>
-                    )}
-                    {templates[tab] && (
-                      <button
-                        onClick={() => setEdit(JSON.stringify(row, null, 2))}
-                      >
-                        EDIT
-                      </button>
-                    )}
-                    {tab === "business_hours" && (
-                      <button
-                        onClick={() =>
-                          action("admin/delete-hours", { id: row.id })
-                        }
-                      >
-                        REMOVE WINDOW
-                      </button>
-                    )}
-                    {tab === "appointments" && (
-                      <>
+      {tab === "calendar" && (
+        <>
+          <GoogleCalendarPanel />
+          <Calendar rows={data.appointment_reservations} />
+        </>
+      )}
+      {tab !== "calendar" && (
+        <div className="admin-table">
+          <table>
+            <thead>
+              <tr>
+                <th>RECORD</th>
+                <th>DETAILS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data[tab] || [])
+                .filter((row) =>
+                  JSON.stringify(row)
+                    .toLowerCase()
+                    .includes(search.toLowerCase()),
+                )
+                .map((row, index) => (
+                  <tr key={String(row.id || row.key || index)}>
+                    <td>
+                      {String(
+                        row.name ||
+                          row.reference ||
+                          row.email ||
+                          row.key ||
+                          row.id,
+                      )}
+                    </td>
+                    <td>
+                      <RecordSummary tab={tab} row={row} data={data} />
+                    </td>
+                    <td>
+                      {tab === "customers" && (
                         <button
                           onClick={() =>
-                            action("admin/appointment", {
+                            action("admin/history", { email: row.email })
+                          }
+                        >
+                          VIEW HISTORY
+                        </button>
+                      )}
+                      {templates[tab] && (
+                        <button
+                          onClick={() => setEdit(JSON.stringify(row, null, 2))}
+                        >
+                          EDIT
+                        </button>
+                      )}
+                      {tab === "blocked_dates" && (
+                        <button
+                          onClick={() =>
+                            action("admin/unblock", { id: row.id })
+                          }
+                        >
+                          REMOVE BLOCK
+                        </button>
+                      )}
+                      {tab === "business_hours" && (
+                        <button
+                          onClick={() =>
+                            action("admin/delete-hours", { id: row.id })
+                          }
+                        >
+                          REMOVE WINDOW
+                        </button>
+                      )}
+                      {tab === "appointments" && (
+                        <>
+                          <button
+                            onClick={() =>
+                              action("admin/appointment", {
+                                id: row.id,
+                                action: "complete",
+                              })
+                            }
+                          >
+                            COMPLETE
+                          </button>
+                          <button
+                            onClick={() => {
+                              const amount = prompt(
+                                "Total balance paid on the day, in euro cents (excluding deposit).",
+                              );
+                              if (amount !== null)
+                                void action("admin/balance", {
+                                  id: row.id,
+                                  cents: Number(amount),
+                                });
+                            }}
+                          >
+                            RECORD BALANCE
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  "Cancel this appointment? Refunds are a separate authorised action.",
+                                )
+                              )
+                                void action("admin/appointment", {
+                                  id: row.id,
+                                  action: "cancel",
+                                });
+                            }}
+                          >
+                            CANCEL
+                          </button>
+                          <button
+                            onClick={() => {
+                              const start = prompt(
+                                "Enter new appointment time with timezone, e.g. 2027-01-12T10:00:00+00:00. Use the availability calendar to check working hours.",
+                              );
+                              if (start)
+                                void action("admin/appointment", {
+                                  id: row.id,
+                                  action: "reschedule",
+                                  start,
+                                });
+                            }}
+                          >
+                            RESCHEDULE
+                          </button>
+                        </>
+                      )}
+                      {tab === "orders" && row.status === "paid" && (
+                        <button
+                          onClick={() => {
+                            const tracking = prompt(
+                              "Tracking reference or URL (optional)",
+                              "",
+                            );
+                            if (tracking !== null)
+                              void action("admin/order", {
+                                id: row.id,
+                                status: "dispatched",
+                                tracking,
+                              });
+                          }}
+                        >
+                          MARK DISPATCHED
+                        </button>
+                      )}
+                      {tab === "orders" && row.status === "dispatched" && (
+                        <button
+                          onClick={() =>
+                            action("admin/order", {
                               id: row.id,
-                              action: "complete",
+                              status: "completed",
+                              tracking: row.tracking || "",
                             })
                           }
                         >
                           COMPLETE
                         </button>
-                        <button
-                          onClick={() => {
-                            const amount = prompt(
-                              "Total balance paid on the day, in euro cents (excluding deposit).",
-                            );
-                            if (amount !== null)
-                              void action("admin/balance", {
-                                id: row.id,
-                                cents: Number(amount),
-                              });
-                          }}
-                        >
-                          RECORD BALANCE
-                        </button>
+                      )}
+                      {tab === "payments" && row.status === "paid" && (
                         <button
                           onClick={() => {
                             if (
                               confirm(
-                                "Cancel this appointment? Refunds are a separate authorised action.",
+                                "Authorise a full refund through Stripe? This does not automatically restock hair or cancel an appointment.",
                               )
                             )
-                              void action("admin/appointment", {
-                                id: row.id,
-                                action: "cancel",
+                              void action("admin/refund", {
+                                payment_id: row.id,
+                                confirmed: true,
                               });
                           }}
                         >
-                          CANCEL
-                        </button>
-                        <button
-                          onClick={() => {
-                            const start = prompt(
-                              "Enter new appointment time with timezone, e.g. 2027-01-12T10:00:00+00:00. Use the availability calendar to check working hours.",
-                            );
-                            if (start)
-                              void action("admin/appointment", {
-                                id: row.id,
-                                action: "reschedule",
-                                start,
-                              });
-                          }}
-                        >
-                          RESCHEDULE
-                        </button>
-                      </>
-                    )}
-                    {tab === "orders" && row.status === "paid" && (
-                      <button
-                        onClick={() => {
-                          const tracking = prompt(
-                            "Tracking reference or URL (optional)",
-                            "",
-                          );
-                          if (tracking !== null)
-                            void action("admin/order", {
-                              id: row.id,
-                              status: "dispatched",
-                              tracking,
-                            });
-                        }}
-                      >
-                        MARK DISPATCHED
-                      </button>
-                    )}
-                    {tab === "orders" && row.status === "dispatched" && (
-                      <button
-                        onClick={() =>
-                          action("admin/order", {
-                            id: row.id,
-                            status: "completed",
-                            tracking: row.tracking || "",
-                          })
-                        }
-                      >
-                        COMPLETE
-                      </button>
-                    )}
-                    {tab === "payments" && row.status === "paid" && (
-                      <button
-                        onClick={() => {
-                          if (
-                            confirm(
-                              "Authorise a full refund through Stripe? This does not automatically restock hair or cancel an appointment.",
-                            )
-                          )
-                            void action("admin/refund", {
-                              payment_id: row.id,
-                              confirmed: true,
-                            });
-                        }}
-                      >
-                        AUTHORISE REFUND
-                      </button>
-                    )}
-                    {tab === "email_logs" && (
-                      <button
-                        onClick={() => action("admin/resend", { id: row.id })}
-                      >
-                        RESEND
-                      </button>
-                    )}
-                    {tab === "newsletter_subscribers" &&
-                      row.status !== "unsubscribed" && (
-                        <button
-                          onClick={() =>
-                            action("admin/unsubscribe", { id: row.id })
-                          }
-                        >
-                          UNSUBSCRIBE
+                          AUTHORISE REFUND
                         </button>
                       )}
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+                      {tab === "email_logs" && (
+                        <button
+                          onClick={() => action("admin/resend", { id: row.id })}
+                        >
+                          RESEND
+                        </button>
+                      )}
+                      {tab === "newsletter_subscribers" &&
+                        row.status !== "unsubscribed" && (
+                          <button
+                            onClick={() =>
+                              action("admin/unsubscribe", { id: row.id })
+                            }
+                          >
+                            UNSUBSCRIBE
+                          </button>
+                        )}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {tab === "appointments" && (
         <details>
           <summary>CREATE A MANUAL APPOINTMENT</summary>
@@ -478,7 +581,7 @@ export function Admin({
             This records a booking with no online deposit; its full price
             remains payable.
           </p>
-          <Manual action={action} />
+          <Manual action={action} services={data.services} />
         </details>
       )}
       {tab === "customers" && <Privacy action={action} />}{" "}
@@ -519,8 +622,10 @@ export function Admin({
 }
 function Manual({
   action,
+  services,
 }: {
-  action: (path: string, body: unknown) => Promise<void>;
+  services: Row[];
+  action: (path: string, body: unknown) => Promise<unknown>;
 }) {
   return (
     <form
@@ -541,7 +646,21 @@ function Manual({
         });
       }}
     >
-      {["service", "start", "name", "email", "phone"].map((n) => (
+      <label>
+        SERVICE
+        <select name="service" required>
+          <option value="">SELECT SERVICE</option>
+          {services
+            .filter((s) => s.active && s.duration_minutes && s.price_cents)
+            .map((s) => (
+              <option key={String(s.id)} value={String(s.id)}>
+                {String(s.name)} ·{" "}
+                {s.extensions ? "WITH EXTENSIONS" : "WITHOUT EXTENSIONS"}
+              </option>
+            ))}
+        </select>
+      </label>
+      {["start", "name", "email", "phone"].map((n) => (
         <label key={n}>
           {n.toUpperCase()}
           <input name={n} required />
@@ -559,7 +678,7 @@ function Manual({
 function Campaign({
   action,
 }: {
-  action: (path: string, body: unknown) => Promise<void>;
+  action: (path: string, body: unknown) => Promise<unknown>;
 }) {
   const [key] = useState(() => crypto.randomUUID());
   return (
@@ -597,7 +716,7 @@ function Campaign({
 function Privacy({
   action,
 }: {
-  action: (path: string, body: unknown) => Promise<void>;
+  action: (path: string, body: unknown) => Promise<unknown>;
 }) {
   return (
     <form
@@ -718,9 +837,11 @@ function Calendar({ rows }: { rows: Row[] }) {
 function RecordFields({
   value,
   change,
+  data,
 }: {
   value: string;
   change: (v: string) => void;
+  data: Record<string, Row[]>;
 }) {
   let record: Row;
   try {
@@ -738,10 +859,40 @@ function RecordFields({
   return (
     <div>
       {Object.entries(record).map(([key, v]) => {
-        if (["created_at", "updated_at", "options", "variants"].includes(key))
+        if (
+          ["created_at", "updated_at", "options", "variants", "id"].includes(
+            key,
+          )
+        )
           return null;
         const set = (next: unknown) =>
           change(JSON.stringify({ ...record, [key]: next }, null, 2));
+        if (["product_id", "service_id"].includes(key))
+          return (
+            <label key={key}>
+              {key === "product_id" ? "PRODUCT" : "SERVICE"}
+              <select
+                aria-label={key === "product_id" ? "PRODUCT" : "SERVICE"}
+                value={String(v || "")}
+                required
+                onChange={(e) => set(e.target.value)}
+              >
+                <option value="">SELECT…</option>
+                {(
+                  data[key === "product_id" ? "products" : "services"] || []
+                ).map((r) => (
+                  <option key={String(r.id)} value={String(r.id)}>
+                    {String(r.name)}
+                    {key === "service_id"
+                      ? r.extensions
+                        ? " · EXTENSIONS"
+                        : " · NO EXTENSIONS"
+                      : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
         if (typeof v === "boolean")
           return (
             <label className="check" key={key}>
@@ -750,7 +901,9 @@ function RecordFields({
                 checked={v}
                 onChange={(e) => set(e.target.checked)}
               />
-              {key.replaceAll("_", " ").toUpperCase()}
+              {key === "active"
+                ? "PUBLISHED / AVAILABLE"
+                : key.replaceAll("_", " ").toUpperCase()}
             </label>
           );
         if (v !== null && typeof v === "object")
@@ -781,8 +934,10 @@ function RecordFields({
           ].includes(key);
         return (
           <label key={key}>
-            {key.replaceAll("_", " ").toUpperCase()}
-            {numeric ? " · INTEGER VALUE" : ""}
+            {key
+              .replaceAll("_cents", " (€)")
+              .replaceAll("_", " ")
+              .toUpperCase()}
             <input
               type={
                 numeric
@@ -793,13 +948,23 @@ function RecordFields({
                       ? "url"
                       : "text"
               }
-              value={v === null ? "" : String(v)}
+              step={key.endsWith("_cents") ? "0.01" : numeric ? "1" : undefined}
+              min={numeric ? 0 : undefined}
+              value={
+                v === null
+                  ? ""
+                  : key.endsWith("_cents")
+                    ? Number(v) / 100
+                    : String(v)
+              }
               onChange={(e) =>
                 set(
                   e.target.value === ""
                     ? null
                     : numeric
-                      ? Number(e.target.value)
+                      ? key.endsWith("_cents")
+                        ? Math.round(Number(e.target.value) * 100)
+                        : Number(e.target.value)
                       : e.target.value,
                 )
               }
@@ -808,5 +973,207 @@ function RecordFields({
         );
       })}
     </div>
+  );
+}
+
+function ProductPhoto({
+  edit,
+  change,
+  message,
+  uploadingChanged,
+}: {
+  edit: string;
+  change: React.Dispatch<React.SetStateAction<string>>;
+  message: (v: string) => void;
+  uploadingChanged: (v: boolean) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const product = JSON.parse(edit) as Row;
+  return (
+    <div className="admin-photo">
+      <label>
+        PRODUCT PHOTOGRAPH
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          disabled={uploading}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (
+              file.size > 5 * 1024 * 1024 ||
+              !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+            ) {
+              message("Choose a JPG, PNG or WebP photograph up to 5 MB.");
+              return;
+            }
+            setUploading(true);
+            uploadingChanged(true);
+            try {
+              const extension =
+                file.type === "image/png"
+                  ? "png"
+                  : file.type === "image/webp"
+                    ? "webp"
+                    : "jpg";
+              const upload = await api("admin/upload", {
+                filename: `photo.${extension}`,
+              });
+              const result = await fetch(upload.signedUrl, {
+                method: "PUT",
+                headers: { "Content-Type": file.type },
+                body: file,
+              });
+              if (!result.ok)
+                throw new Error("Photo upload failed. Try again.");
+              change((current) =>
+                current && JSON.parse(current).id === product.id
+                  ? JSON.stringify(
+                      { ...JSON.parse(current), image_url: upload.publicUrl },
+                      null,
+                      2,
+                    )
+                  : current,
+              );
+              message(
+                "Photo attached. Save the product to publish the change.",
+              );
+            } catch (error) {
+              message((error as Error).message);
+            } finally {
+              setUploading(false);
+              uploadingChanged(false);
+            }
+          }}
+        />
+      </label>
+      {uploading && <p role="status">UPLOADING PHOTO…</p>}
+      {typeof product.image_url === "string" && (
+        <p>PHOTO ATTACHED · SAVE RECORD TO APPLY</p>
+      )}
+    </div>
+  );
+}
+function RecordSummary({
+  tab,
+  row,
+  data,
+}: {
+  tab: string;
+  row: Row;
+  data: Record<string, Row[]>;
+}) {
+  if (tab === "products")
+    return (
+      <>
+        <p>
+          {eur(Number(row.sale_price_cents ?? row.price_cents))}{" "}
+          {row.sale_price_cents != null && (
+            <del>{eur(Number(row.price_cents))}</del>
+          )}{" "}
+          · {row.active ? "PUBLISHED" : "HIDDEN"}
+        </p>
+        <p>{String(row.description || "")}</p>
+        <p>{row.image_url ? "PHOTO ADDED" : "PHOTO REQUIRED"}</p>
+      </>
+    );
+  if (tab === "product_variants")
+    return (
+      <>
+        <p>
+          {String(
+            data.products.find((p) => p.id === row.product_id)?.name ||
+              row.product_id,
+          )}
+        </p>
+        <p>
+          {[row.colour, row.length].filter(Boolean).join(" · ") ||
+            "STANDARD VARIANT"}{" "}
+          · {String(row.stock)} IN STOCK · {row.active ? "AVAILABLE" : "HIDDEN"}
+        </p>
+      </>
+    );
+  if (tab === "services")
+    return (
+      <>
+        <p>
+          {String(row.category)} ·{" "}
+          {row.extensions ? "WITH EXTENSIONS" : "WITHOUT EXTENSIONS"}
+        </p>
+        <p>
+          {row.price_cents == null
+            ? "PRICE REQUIRED"
+            : eur(Number(row.price_cents))}{" "}
+          ·{" "}
+          {row.duration_minutes
+            ? `${row.duration_minutes} MINUTES`
+            : "DURATION REQUIRED"}{" "}
+          · {row.active ? "PUBLISHED" : "HIDDEN"}
+        </p>
+      </>
+    );
+  if (tab === "appointments") {
+    const r = data.appointment_reservations.find(
+        (r) => r.id === row.reservation_id,
+      ),
+      customer = r?.customer as Row | undefined;
+    return (
+      <>
+        <p>
+          {String(customer?.name || "")} · {String(row.status).toUpperCase()}
+        </p>
+        <p>
+          {String(
+            data.services.find((s) => s.id === r?.service_id)?.name ||
+              r?.service_id ||
+              "",
+          )}
+        </p>
+        <p>
+          {r?.starts_at
+            ? new Date(String(r.starts_at)).toLocaleString("en-IE", {
+                timeZone: "Europe/Dublin",
+              })
+            : ""}{" "}
+          · DUBLIN
+        </p>
+        <p>{String(customer?.email || "")}</p>
+      </>
+    );
+  }
+  if (tab === "business_hours")
+    return (
+      <p>
+        {
+          [
+            "SUNDAY",
+            "MONDAY",
+            "TUESDAY",
+            "WEDNESDAY",
+            "THURSDAY",
+            "FRIDAY",
+            "SATURDAY",
+          ][Number(row.weekday)]
+        }{" "}
+        · {String(row.opens)}–{String(row.closes)} · DUBLIN
+      </p>
+    );
+  if (tab === "blocked_dates")
+    return (
+      <p>
+        {String(row.reason)} ·{" "}
+        {new Date(String(row.starts_at)).toLocaleString("en-IE", {
+          timeZone: "Europe/Dublin",
+        })}{" "}
+        —{" "}
+        {new Date(String(row.ends_at)).toLocaleString("en-IE", {
+          timeZone: "Europe/Dublin",
+        })}
+      </p>
+    );
+  return (
+    <pre style={{ whiteSpace: "pre-wrap", maxWidth: 600, fontSize: 11 }}>
+      {JSON.stringify(row, null, 2)}
+    </pre>
   );
 }

@@ -1,11 +1,13 @@
 import { db, stripe, rpc } from "@/lib/server";
 import { deliverEmails } from "@/lib/email";
+import { safeSyncCalendar } from "@/lib/google-calendar";
 export async function GET(request: Request) {
   if (
     !process.env.CRON_SECRET ||
     request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
   )
     return new Response("Unauthorized", { status: 401 });
+  const calendar = await safeSyncCalendar();
   try {
     // A hold is released only after authoritative Stripe expiry. A delayed webhook can never free a paid slot.
     for (const [table, kind, status] of [
@@ -45,7 +47,7 @@ export async function GET(request: Request) {
     }
     await rpc("queue_reminders");
     await rpc("queue_alerts");
-    return Response.json(await deliverEmails());
+    return Response.json({ ...await deliverEmails(), calendar });
   } catch {
     return Response.json(
       { error: "Scheduled processing failed; inspect provider logs." },

@@ -20,3 +20,11 @@ Updated checks: 16 unit/handler tests and 10 Playwright tests passed (5 journeys
 GitHub CI first passed lint/unit/types/build/schema tests, then exposed a Mac-only log directory in the parallel test harness. The harness now uses a portable `mktemp` directory; CI was rerun for the corrected branch.
 
 Final GitHub validation passed for 03899fb: https://github.com/gtehair-png/gtewebsite/actions/runs/49407896063. Vercel built that commit successfully (Ready, 37 seconds). Hosted Hair and Appointments navigation verified at https://gtewebsite.vercel.app. Provider checkout/email verification remains blocked by missing private settings and hosted Supabase authorisation.
+
+## Admin / automatic updates / Calendar release
+
+Local checks passed for the December 15 administration update: lint, Next.js type generation/TypeScript, 24 unit/handler tests, production build and 14 Playwright checks across desktop Chrome and iPhone-sized Chromium. Browser tests use intercepted admin/catalogue APIs to verify editing a euro price, hiding a product and refreshing a separately open storefront without reloading. They also verify product selection/stock fields and the Google setup status. These browser fixtures do not verify hosted Supabase writes.
+
+A fresh isolated PostgreSQL 18 database passed all schema/RLS/workflow checks plus Calendar queue tests: transactional enqueue, exclusive leases, stale-worker revision preservation, transient retry, cancellation acknowledgement, terminal-booking protection and no anonymous/authenticated access to credentials/jobs. Separate simultaneous booking and last-unit inventory tests each produced exactly one winner.
+
+Google API requests are mocked in tests for deterministic creation, conflict retries, same-ID rescheduling and idempotent cancellation. AES-GCM tamper rejection and unauthorised Calendar endpoints are tested. No real Google events or customer messages were sent. Hosted Supabase activation, real administrator sign-in, actual image upload and business Calendar authorisation remain blocked on external setup. Vercel's configured public site origin was aligned to https://www.gtehair.co.uk to match the owner's current domain redirect.

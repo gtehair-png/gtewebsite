@@ -81,3 +81,12 @@ See `docs/VERIFICATION.md` for checks and limits. Nothing in this project change
 - Required Stripe endpoint: `/api/webhooks/stripe`; Resend endpoint: `/api/webhooks/resend`. Legacy internal paths are equivalent aliases.
 
 Run `npm run lint`, `npm test`, `npm run typecheck`, `npm run build`, then `npm run test:e2e`. Playwright's browser install is `npx playwright install chromium`.
+
+
+## Product and appointment administration update
+
+The admin interface now groups **Hair Products** (products, attached photographs, euro pricing, variants/stock, publishing) and **Appointments** (services, durations, hours, blocks, bookings and calendars). Open storefronts refresh published catalogue data and availability every 15 seconds while visible and on focus. Public requests only receive active variants.
+
+Google Calendar sync is implemented using a separate website OAuth connection, PKCE, encrypted refresh tokens and a transactional retry queue. Confirmed bookings, reschedules and cancellations synchronise to private events in the connected business account's primary calendar. Google-side edits are not imported. See [setup instructions](docs/LAUNCH.md#product-appointment-and-google-calendar-administration).
+
+**Activation is still pending:** this chat's Supabase tools are unavailable after reconnection; browser access needs sign-in. Vercel has no `SUPABASE_SECRET_KEY`, administrator account/migrations still need hosted verification, and Google OAuth credentials are not yet configured. Tests use an isolated PostgreSQL database and mocked Google/browser API boundaries; they do not prove live provider integration.

@@ -6,3 +6,5 @@ psql "$GTE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/bootstrap.sql
 for migration in supabase/migrations/*.sql; do psql "$GTE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"; done
 psql "$GTE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/seed.sql
 psql "$GTE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database.sql
+
+psql "$GTE_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/calendar.sql
