@@ -124,3 +124,10 @@ To activate Calendar:
 6. Only service, booking reference and Dublin-time start/end are copied to private events in the connected account's primary calendar. Customer contact data, payment details and free-text notes are excluded. There are no attendees or Google invitation emails. Editing Google events does not edit Supabase or block website slots; scheduling changes must be made in GTE Hair administration. Disconnect stops future sync and leaves existing events; revoke the grant in Google Account permissions to withdraw provider access.
 
 Test a confirmed booking, reschedule, cancellation, duplicate webhook and revoked-Google-access retry before considering the live integration verified. Never report these provider checks as passed based only on mocked API tests.
+
+
+## Hosted database bootstrap record (December 15)
+
+The owner signed in to the dashboard for `wilwmrqltttyynruaokc`. The public schema was inspected and contained no tables/views or migration history. All eight reviewed migrations and seed data were applied atomically through the SQL Editor. The final result was 1 product, 32 services and 8 recorded versions. `public.gte_schema_migrations` records each exact filename/version/SHA-256 and is RLS-protected, with no public role access. Supabase CLI migration history was not fabricated: before the first future CLI `db push`, authenticate/link this exact project and use the supported migration-history repair workflow to mark these verified versions applied. Do not blindly replay the initial migrations.
+
+The `catalogue` bucket was created with public image serving, a 5 MB limit and JPEG/PNG/WebP restrictions. No public upload policy was added. The existing project secret was transferred into Vercel's server-only production variable without displaying its value; a real service-client check confirmed catalogue counts and bucket access. Private scheduler/encryption settings were generated and configured for production, preserving any existing values. Website administrator account creation and explicit allowlisting remain required; signing into the Supabase dashboard is a separate account from the website Auth user.
