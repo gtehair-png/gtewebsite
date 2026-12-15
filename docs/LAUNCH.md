@@ -6,7 +6,7 @@ Confirmed repository: `gtehair-png/gtewebsite`, initially empty. Confirmed Supab
 
 Private values must be entered directly in `.env.local` or deployment secret settings: `SUPABASE_SECRET_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`. Public keys in `.env.example` are owner-supplied. Never place private values in `NEXT_PUBLIC_*` fields.
 
-Supabase access currently needs authentication/authorisation to the named project. Vercel must be linked to the GTE Hair team, not the previously authenticated Brian account. Check the actual team/project before any deployment. GitHub write authentication may also be required.
+Supabase access currently needs authentication/authorisation to the named project. Vercel project `gtewebsite` is now deployed in team `gte-hair`, at https://gtewebsite.vercel.app. Manage its private environment variables in https://vercel.com/gte-hair/gtewebsite. The CLI still uses Brian, so re-authenticate/verify the intended team before CLI operations. Check the actual team/project before any deployment. GitHub write authentication may also be required.
 
 Business information still required: actual product photograph/description/variants/stock; service durations and hours/breaks/blocks/buffers; prices for five ambiguous styles; trading identity, address, delivery/collection rules and approved legal/retention content. Original price-list and policy images plus the annotated Yeezy screenshot were not attached to this request, so source-image cross-checks remain pending.
 
@@ -98,3 +98,10 @@ Commits are grouped by frontend, schema/authentication, commerce/booking, email,
 Required Gmail rule prefixes are generated at transaction time: `GTE Hair | New Booking`, `GTE Hair | New Order`, `GTE Hair | Payment Received`, `GTE Hair | Cancellation`, `GTE Hair | Appointment Rescheduled`, `GTE Hair | New Subscriber`, `GTE Hair | Low Stock`, `GTE Hair | Refund`. Test mode appends `[TEST]` without changing the prefix. Welcome emails and verified-subscriber notifications are queued atomically on verification.
 
 Additional schema entities include inventory reservations, fulfilments, refunds, booking policy versions/acceptances, verification tokens and audit logs. `email_logs` holds durable job/delivery state, with a security-invoker `email_outbox` view for pending work rather than a second independently mutable queue.
+
+
+## Verified hosted release
+
+Vercel team GTE HAIR (`gte-hair`), project `gtewebsite`, deployment `dpl_12a4H5UaFKHjnj2L1UrwizjyztZX`, commit `03899fb`, Ready after a 37-second build. Public alias: https://gtewebsite.vercel.app. GitHub validation for this code passed: https://github.com/gtehair-png/gtewebsite/actions/runs/49407896063.
+
+The hosted storefront and shareable Appointments route were checked interactively. This release intentionally has no private provider credentials and cannot accept orders or deposits yet. Domain DNS was not changed. Continue with Supabase authorisation/migration inspection, private environment values, admin setup, real inventory/hours and provider test journeys before launch approval.

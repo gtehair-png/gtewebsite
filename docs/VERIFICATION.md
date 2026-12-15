@@ -18,3 +18,5 @@ Remaining external verification: hosted Supabase advisors/auth/storage; real Str
 Updated checks: 16 unit/handler tests and 10 Playwright tests passed (5 journeys × desktop/mobile). Lint and type-check passed. Isolated PostgreSQL migrations, RLS tests and real two-connection booking/stock races passed. Test email routing, reply-to, subject prefix preservation, template escaping, domain-verification gating and marketing consent withdrawal are covered by provider-mocked tests; no real messages were sent.
 
 GitHub CI first passed lint/unit/types/build/schema tests, then exposed a Mac-only log directory in the parallel test harness. The harness now uses a portable `mktemp` directory; CI was rerun for the corrected branch.
+
+Final GitHub validation passed for 03899fb: https://github.com/gtehair-png/gtewebsite/actions/runs/49407896063. Vercel built that commit successfully (Ready, 37 seconds). Hosted Hair and Appointments navigation verified at https://gtewebsite.vercel.app. Provider checkout/email verification remains blocked by missing private settings and hosted Supabase authorisation.
