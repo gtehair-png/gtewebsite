@@ -16,3 +16,5 @@ Remaining external verification: hosted Supabase advisors/auth/storage; real Str
 
 
 Updated checks: 16 unit/handler tests and 10 Playwright tests passed (5 journeys × desktop/mobile). Lint and type-check passed. Isolated PostgreSQL migrations, RLS tests and real two-connection booking/stock races passed. Test email routing, reply-to, subject prefix preservation, template escaping, domain-verification gating and marketing consent withdrawal are covered by provider-mocked tests; no real messages were sent.
+
+GitHub CI first passed lint/unit/types/build/schema tests, then exposed a Mac-only log directory in the parallel test harness. The harness now uses a portable `mktemp` directory; CI was rerun for the corrected branch.

@@ -8,7 +8,7 @@ Checks passed locally: production build, lint, type-check, 16 unit/handler tests
 
 External blockers:
 
-- GitHub rejected the feature-branch push with HTTP 403 under `bluruwm-cmyk`. A separate GitHub device sign-in was started for an account authorised for `gtehair-png/gtewebsite`. No remote branch was overwritten.
+- The initial push was rejected under `bluruwm-cmyk`. The owner completed a separate sign-in as `gtehair-png`; `codex/gte-hair` is now published to the specified repository. No existing branch was overwritten. GitHub CI is being verified.
 - Supabase project `wilwmrqltttyynruaokc` is identified but connected tools deny access and the Supabase CLI token is invalid. No hosted migrations were applied.
 - Vercel's new plugin connection is present, but its account/team tools return an unavailable-tool error in this chat. The CLI remains signed in to `brianagbon02-8311`. No GTE Hair deployment is created under that unrelated account.
 - Six private configuration values are absent: `SUPABASE_SECRET_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`. Public keys/site/sender defaults are populated in `.env.example`.
