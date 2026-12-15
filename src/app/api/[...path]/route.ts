@@ -344,7 +344,7 @@ async function handler(request: Request, path: string) {
           .parse(body.value);
       const { error } = await db().from(String(type)).upsert(value);
       if (error)
-        throw new Error("The update could not be saved. Check the values.");
+        throw new Error(error.code === "P0001" ? error.message : "The update could not be saved. Check the values.");
       return NextResponse.json({ ok: true });
     }
     if (path === "admin/appointment") {

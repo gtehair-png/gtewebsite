@@ -4,12 +4,17 @@ insert into business_hours(weekday,opens,closes) select x,'09:00','18:00' from g
 update business_settings set value=jsonb_set(value,'{approved}','true') where key='policies';
 update business_settings set value='{"collection_enabled":true,"delivery_enabled":true,"delivery_cents":500}' where key='fulfilment';
 update services set duration_minutes=60 where id='with-braids-medium-braids';
+do $$begin
+ begin update business_settings set value=jsonb_set(value,'{content}','[["Changed without a new version","Not allowed"]]') where key='policies';raise exception 'Policy wording was overwritten';exception when others then if sqlerrm='Policy wording was overwritten' then raise;end if;end;
+ end $$;
 create temporary table test_state(k text,v text);
 insert into test_state select 'start',starts_at::text from available_slots('with-braids-medium-braids',(now() at time zone 'Europe/Dublin')::date+14) limit 1;
 do $$declare r jsonb;r2 jsonb;begin
  r=reserve_appointment(gen_random_uuid(),'with-braids-medium-braids',(select v::timestamptz from test_state where k='start'),true,'{"name":"Test Customer","email":"test@example.invalid","phone":"0123456789"}');
  if (r->>'total_cents')::int<>7500 then raise exception 'Length surcharge is wrong';end if;
  insert into test_state values('reservation',r->>'id');
+ update appointment_reservations set expires_at=now()-interval '1 minute' where id=(r->>'id')::uuid;
+ if not exists(select 1 from booking_policy_acceptances where reservation_id=(r->>'id')::uuid and version='1') then raise exception 'Policy acceptance missing';end if;
  begin r2=reserve_appointment(gen_random_uuid(),'with-braids-medium-braids',(select v::timestamptz from test_state where k='start'),false,'{}');raise exception 'Double booking allowed';exception when others then if sqlerrm='Double booking allowed' then raise;end if;end;
  begin perform reserve_appointment(gen_random_uuid(),'without-additional-cornrows',now()+interval '20 days',false,'{}');raise exception 'Unpriced service bookable';exception when others then if sqlerrm='Unpriced service bookable' then raise;end if;end;
 end $$;
