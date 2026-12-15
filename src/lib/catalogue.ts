@@ -159,3 +159,9 @@ export function serviceTotal(s: Service, long: boolean) {
     (s.length_option && long ? (s.length_surcharge_cents ?? 1000) : 0)
   );
 }
+
+export type BookingPolicy = {
+  version: string;
+  content: string[][];
+  approved: boolean;
+};

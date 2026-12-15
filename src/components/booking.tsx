@@ -1,15 +1,19 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { type Service, eur, serviceTotal, policies } from "@/lib/catalogue";
+import { type Service, eur, serviceTotal } from "@/lib/catalogue";
 import { Dialog } from "./dialog";
 import { api, CustomerFields } from "./storefront";
 export function Booking({
   service: s,
   connected,
   close,
+  bookingPolicy,
+  deposit,
 }: {
   service: Service;
+  bookingPolicy: import("@/lib/catalogue").BookingPolicy;
+  deposit: number;
   connected: boolean;
   close: () => void;
 }) {
@@ -181,6 +185,7 @@ export function Booking({
                 start: slot,
                 customer,
                 policies: true,
+                policy_version: bookingPolicy.version,
               });
               location.assign(data.url);
             } catch (e) {
@@ -190,7 +195,7 @@ export function Booking({
           }}
         >
           <div className="policy-list">
-            {policies.map(([a, b]) => (
+            {bookingPolicy.content.map(([a, b]) => (
               <div key={a}>
                 <h3>{a}</h3>
                 <p>{b}</p>
@@ -211,15 +216,15 @@ export function Booking({
             </p>
             <p>
               <span>DEPOSIT TODAY</span>
-              <span>€5.00</span>
+              <span>{eur(deposit)}</span>
             </p>
             <p>
               <span>BALANCE ON THE DAY</span>
-              <span>{eur(total! - 500)}</span>
+              <span>{eur(total! - deposit)}</span>
             </p>
           </div>
           <button className="primary wide" disabled={busy}>
-            {busy ? "RESERVING…" : "PAY €5 DEPOSIT"}
+            {busy ? "RESERVING…" : `PAY ${eur(deposit)} DEPOSIT`}
           </button>
           <p>Your appointment is confirmed only after verified payment.</p>
         </form>
