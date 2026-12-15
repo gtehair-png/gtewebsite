@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   type Product,
   type Service,
   type Variant,
   eur,
   policies,
-  serviceTotal,
 } from "@/lib/catalogue";
 import { Dialog } from "./dialog";
 import { ConsentPanels } from "./consent-panels";
@@ -36,20 +36,43 @@ export function Storefront({
   products,
   services,
   connected,
+  initialTab = "hair",
+  initialProduct = null,
+  bookingPolicy = { version: "1", content: policies, approved: false },
+  deposit = 500,
+  fulfilment = {
+    collection_enabled: false,
+    delivery_enabled: false,
+    delivery_cents: null,
+  },
 }: {
   products: Product[];
   services: Service[];
   connected: boolean;
+  initialTab?: "hair" | "appointments";
+  initialProduct?: Product | null;
+  bookingPolicy?: import("@/lib/catalogue").BookingPolicy;
+  deposit?: number;
+  fulfilment?: {
+    collection_enabled: boolean;
+    delivery_enabled: boolean;
+    delivery_cents: number | null;
+  };
 }) {
-  const [tab, setTab] = useState<"hair" | "appointments">("hair"),
+  const [tab, setTab] = useState<"hair" | "appointments">(initialTab),
     [menu, setMenu] = useState(false),
     [bagOpen, setBagOpen] = useState(false),
-    [product, setProduct] = useState<Product | null>(null),
+    [product, setProduct] = useState<Product | null>(initialProduct),
     [service, setService] = useState<Service | null>(null),
     [extensions, setExtensions] = useState(false),
     [bag, setBag] = useState<BagItem[]>([]),
     [hydrated, setHydrated] = useState(false),
     [cookies, setCookies] = useState(false);
+  const router = useRouter();
+  function chooseTab(next: "hair" | "appointments") {
+    setTab(next);
+    router.push(next === "hair" ? "/hair" : "/appointments", { scroll: false });
+  }
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem("gte-bag-v1") || "[]");
@@ -65,6 +88,8 @@ export function Storefront({
         );
     } catch {}
     setHydrated(true);
+    if (new URLSearchParams(location.search).get("bag") === "1")
+      setBagOpen(true);
     if (new URLSearchParams(location.search).get("section") === "appointments")
       setTab("appointments");
     if (new URLSearchParams(location.search).get("cookies") === "1")
@@ -94,21 +119,21 @@ export function Storefront({
           className="icon-button"
           aria-label="Open menu"
           aria-expanded={menu}
-          onClick={() => setMenu(true)}
+          onClick={() => setMenu(!menu)}
         >
-          +
+          {menu ? "×" : "+"}
         </button>
         <div className="tabs">
           <button
             className={tab === "hair" ? "active" : ""}
-            onClick={() => setTab("hair")}
+            onClick={() => chooseTab("hair")}
             aria-current={tab === "hair" ? "page" : undefined}
           >
             HAIR
           </button>
           <button
             className={tab === "appointments" ? "active" : ""}
-            onClick={() => setTab("appointments")}
+            onClick={() => chooseTab("appointments")}
             aria-current={tab === "appointments" ? "page" : undefined}
           >
             APPOINTMENTS
@@ -201,7 +226,7 @@ export function Storefront({
               </h1>
               <div>
                 <p>CHOOSE YOUR STYLE. MAKE IT YOURS.</p>
-                <p>€5 DEPOSIT · BALANCE ON THE DAY</p>
+                <p>{eur(deposit)} DEPOSIT · BALANCE ON THE DAY</p>
                 <Link href="/policies/booking">READ OUR BOOKING POLICIES</Link>
               </div>
             </div>
@@ -260,7 +285,7 @@ export function Storefront({
               <button
                 key={t}
                 onClick={() => {
-                  setTab(t as "hair" | "appointments");
+                  chooseTab(t as "hair" | "appointments");
                   setMenu(false);
                 }}
               >
@@ -311,6 +336,7 @@ export function Storefront({
         <Bag
           bag={bag}
           products={products}
+          fulfilment={fulfilment}
           update={setBag}
           close={() => setBagOpen(false)}
         />
@@ -319,6 +345,8 @@ export function Storefront({
         <Booking
           service={service}
           connected={connected}
+          bookingPolicy={bookingPolicy}
+          deposit={deposit}
           close={() => setService(null)}
         />
       )}
@@ -430,14 +458,23 @@ function ProductDetails({
 function Bag({
   bag,
   products,
+  fulfilment,
   update,
   close,
 }: {
   bag: BagItem[];
   products: Product[];
+  fulfilment: {
+    collection_enabled: boolean;
+    delivery_enabled: boolean;
+    delivery_cents: number | null;
+  };
   update: (x: BagItem[]) => void;
   close: () => void;
 }) {
+  const [method, setMethod] = useState(
+    fulfilment.collection_enabled ? "collection" : "delivery",
+  );
   const [step, setStep] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -522,7 +559,25 @@ function Bag({
               <span>SUBTOTAL</span>
               <span>{eur(total)}</span>
             </p>
-            <p>DELIVERY CALCULATED AT CHECKOUT</p>
+            <p>
+              <span>DELIVERY</span>
+              <span>
+                {method === "delivery" && fulfilment.delivery_cents !== null
+                  ? eur(fulfilment.delivery_cents)
+                  : "COLLECTION"}
+              </span>
+            </p>
+            <p>
+              <span>TOTAL</span>
+              <span>
+                {eur(
+                  total +
+                    (method === "delivery"
+                      ? (fulfilment.delivery_cents ?? 0)
+                      : 0),
+                )}
+              </span>
+            </p>
           </div>
           {!step ? (
             <button
@@ -575,9 +630,18 @@ function Bag({
               <CustomerFields name={false} />
               <label>
                 FULFILMENT
-                <select name="fulfilment">
-                  <option value="collection">COLLECTION</option>
-                  <option value="delivery">DELIVERY</option>
+                <select
+                  name="fulfilment"
+                  value={method}
+                  onChange={(e) => setMethod(e.target.value)}
+                >
+                  {fulfilment.collection_enabled && (
+                    <option value="collection">COLLECTION</option>
+                  )}
+                  {fulfilment.delivery_enabled &&
+                    fulfilment.delivery_cents !== null && (
+                      <option value="delivery">DELIVERY</option>
+                    )}
                 </select>
               </label>
               <label>
@@ -588,7 +652,14 @@ function Bag({
                 Only business-configured delivery or collection options can
                 proceed. Final stock and totals are checked securely.
               </p>
-              <button className="primary wide" disabled={busy}>
+              <button
+                className="primary wide"
+                disabled={
+                  busy ||
+                  (!fulfilment.collection_enabled &&
+                    !fulfilment.delivery_enabled)
+                }
+              >
                 {busy ? "CHECKING…" : "CONTINUE TO SECURE PAYMENT"}
               </button>
             </form>

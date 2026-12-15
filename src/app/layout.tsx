@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 export const metadata: Metadata = {
+  icons: { icon: "/gte-hair-comb-logo.png", apple: "/gte-hair-comb-logo.png" },
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3200",
+    process.env.NEXT_PUBLIC_SITE_URL || "https://gtehair.co.uk",
   ),
   title: {
     default: "GTE HAIR · Hair & appointments",

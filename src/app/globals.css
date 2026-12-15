@@ -553,10 +553,10 @@ legend {
   margin: 65px 0;
 }
 .appointment-intro h1 {
-  font-size: clamp(28px, 4vw, 60px);
+  font-size: 24px;
   font-weight: 400;
   line-height: 1.15;
-  letter-spacing: -0.06em;
+  letter-spacing: 0;
   margin: 0;
 }
 .appointment-intro p,
@@ -867,4 +867,20 @@ td button {
     animation: none !important;
     transition: none !important;
   }
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 25px 0;
+}
+.calendar-day {
+  border: 1px solid #e5e5e5;
+  padding: 12px;
+  min-height: 150px;
+}
+.calendar-day p {
+  font-size: 10px;
+  overflow-wrap: anywhere;
 }
