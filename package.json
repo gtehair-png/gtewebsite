@@ -8,7 +8,10 @@
     "start": "next start --port 3200",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:db": "bash scripts/test-db.sh"
+    "test:db": "bash scripts/test-db.sh",
+    "lint": "eslint . --max-warnings=0",
+    "test:e2e": "playwright test",
+    "check:env": "node --env-file=.env.local scripts/check-environment.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -22,10 +25,13 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "4.1.18",
     "@types/node": "22.20.3",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "4.1.18",
     "typescript": "5.9.3",
     "vitest": "4.1.12"

@@ -59,9 +59,17 @@ export async function POST(request: Request) {
           p_kind: s.metadata.kind,
           p_id: s.metadata.record_id,
         });
-    } else if(event.type === "payment_intent.payment_failed"){
-      const intent=event.data.object as Stripe.PaymentIntent;
-      if(intent.metadata?.record_id&&['order','booking'].includes(intent.metadata.kind))await rpc('notify_payment_failure',{p_event:event.id,p_kind:intent.metadata.kind,p_id:intent.metadata.record_id});
+    } else if (event.type === "payment_intent.payment_failed") {
+      const intent = event.data.object as Stripe.PaymentIntent;
+      if (
+        intent.metadata?.record_id &&
+        ["order", "booking"].includes(intent.metadata.kind)
+      )
+        await rpc("notify_payment_failure", {
+          p_event: event.id,
+          p_kind: intent.metadata.kind,
+          p_id: intent.metadata.record_id,
+        });
     } else if (event.type === "charge.refunded") {
       const c = event.data.object as Stripe.Charge;
       if (c.refunded) {

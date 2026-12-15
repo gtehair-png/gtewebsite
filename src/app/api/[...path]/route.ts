@@ -118,7 +118,9 @@ async function handler(request: Request, path: string) {
             },
           ],
           metadata: { kind: input.kind, record_id: record.id },
-          payment_intent_data: {metadata:{kind:input.kind,record_id:record.id}},
+          payment_intent_data: {
+            metadata: { kind: input.kind, record_id: record.id },
+          },
           expires_at: Math.floor(Date.now() / 1000) + 1800,
           success_url: `${site()}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${site()}/checkout/cancelled`,
@@ -265,7 +267,21 @@ async function handler(request: Request, path: string) {
         ])
         .parse(body.table);
       let value: Record<string, unknown> = {};
-      if(type === "customers"){const v=z.object({id:z.uuid(),name:z.string().min(2).max(120),phone:z.string().max(30).nullable()}).parse(body.value);const {error}=await db().from('customers').update({name:v.name,phone:v.phone}).eq('id',v.id);if(error)throw new Error('Could not update customer.');return NextResponse.json({ok:true});}
+      if (type === "customers") {
+        const v = z
+          .object({
+            id: z.uuid(),
+            name: z.string().min(2).max(120),
+            phone: z.string().max(30).nullable(),
+          })
+          .parse(body.value);
+        const { error } = await db()
+          .from("customers")
+          .update({ name: v.name, phone: v.phone })
+          .eq("id", v.id);
+        if (error) throw new Error("Could not update customer.");
+        return NextResponse.json({ ok: true });
+      }
       if (type === "products") value = productInput.parse(body.value);
       if (type === "service_options")
         value = z
@@ -458,7 +474,10 @@ async function handler(request: Request, path: string) {
       await rpc("record_balance", { p_id: v.id, p_cents: v.cents });
       return NextResponse.json({ ok: true });
     }
-    if(path === "admin/history"){const email=z.email().parse(body.email);return NextResponse.json(await rpc("customer_data",{p_email:email}));}
+    if (path === "admin/history") {
+      const email = z.email().parse(body.email);
+      return NextResponse.json(await rpc("customer_data", { p_email: email }));
+    }
     if (path === "admin/privacy") {
       const v = z
         .object({

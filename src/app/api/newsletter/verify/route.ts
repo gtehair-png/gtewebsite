@@ -11,5 +11,7 @@ export async function GET(request: Request) {
     return new Response("This link has expired or has already been used.", {
       status: 400,
     });
+  const { deliverEmails } = await import("@/lib/email");
+  await deliverEmails();
   return Response.redirect(`${site()}/policies/privacy?subscribed=1`, 303);
 }

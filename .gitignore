@@ -6,3 +6,6 @@ node_modules/
 *.tsbuildinfo
 coverage/
 test-results/
+
+supabase/.temp/
+playwright-report/

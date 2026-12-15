@@ -29,6 +29,12 @@ export async function deliverEmails() {
   const client = new Resend(process.env.RESEND_API_KEY);
   const { data: jobs, error } = await db().rpc("claim_emails");
   if (error) throw error;
+  const { data: templateSettings } = await db()
+    .from("business_settings")
+    .select("value")
+    .eq("key", "email_templates")
+    .maybeSingle();
+  const templates = templateSettings?.value || {};
   let sent = 0;
   for (const job of jobs || []) {
     try {
@@ -99,6 +105,11 @@ export async function deliverEmails() {
           p.message || "",
         ]);
       }
+      const template = templates[job.kind];
+      if (typeof template?.intro === "string")
+        html = html.replace("</h1>", `</h1><p>${esc(template.intro)}</p>`);
+      if (job.recipient !== "BUSINESS" && typeof template?.subject === "string")
+        subject = template.subject;
       const response = await client.emails.send(
         {
           from: ["newsletter", "marketing", "welcome"].includes(job.kind)

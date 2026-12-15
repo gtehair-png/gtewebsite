@@ -1,0 +1,18 @@
+# Verification record
+
+Local implementation, December 2026 (latest owner infrastructure brief applied):
+
+- Original GTE Hair Comb Logo.png copied unchanged; SHA-256 comparison verifies source and public asset match.
+- 16 unit/handler tests: confirmed prices, missing prices/durations, stock not invented, length adjustments, payload validation, client price stripping, valid/invalid Stripe signatures, unpaid sessions, currency and expiry events.
+- All migrations plus seed applied successfully to isolated PostgreSQL 18 with Supabase auth-role bootstrap.
+- SQL transaction tests passed: booking overlap rejection, unpriced service rejection, pricing, incorrect payment amount rejection, webhook deduplication (including different event IDs), inventory holds, overselling rejection, repeated expiry, anonymous data/RPC denial.
+- Real concurrent database connections: exactly one reservation wins a shared appointment slot; exactly one order wins the final unit of stock.
+- Browser: original logo, hair/default tab, service catalogue, €65→€75 length change, Escape-to-close, disabled add-to-bag when variants/stock unknown, unavailable appointment handling, persistent cookie rejection and newsletter dismissal.
+- Browser mobile viewport 430px: body/header width 430px, grid two columns of 187px, no horizontal overflow. This is a responsive preview, not a physical-device certification.
+- Next.js type-check and Webpack production build. Turbopack build workers were blocked by local sandbox port restrictions; the supported Webpack builder is selected in package scripts.
+- Package advisory check identified a development-only Vitest advisory; patched from 4.1.11 to 4.1.12. Install audit then reported zero vulnerabilities.
+
+Remaining external verification: hosted Supabase advisors/auth/storage; real Stripe test-mode checkout/wallet/refund/reconciliation; Resend sender verification, delivery webhooks, campaign sends and retries; production domain/SSL and approved business content. No real money was charged, no customer subscription was sent and no unrelated project was deployed.
+
+
+Updated checks: 16 unit/handler tests and 10 Playwright tests passed (5 journeys × desktop/mobile). Lint and type-check passed. Isolated PostgreSQL migrations, RLS tests and real two-connection booking/stock races passed. Test email routing, reply-to, subject prefix preservation, template escaping, domain-verification gating and marketing consent withdrawal are covered by provider-mocked tests; no real messages were sent.

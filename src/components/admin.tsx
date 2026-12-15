@@ -4,7 +4,7 @@ import { api } from "./storefront";
 import { eur } from "@/lib/catalogue";
 type Row = Record<string, unknown>;
 const templates: Record<string, Row> = {
-  customers:{id:"",name:"",phone:null},
+  customers: { id: "", name: "", phone: null },
   products: {
     id: "",
     slug: "",
@@ -90,7 +90,11 @@ export function Admin({
         a.click();
         URL.revokeObjectURL(url);
       }
-      setMessage(path === "admin/history" ? JSON.stringify(result,null,2) : result.message || "SAVED");
+      setMessage(
+        path === "admin/history"
+          ? JSON.stringify(result, null, 2)
+          : result.message || "SAVED",
+      );
       await load();
     } catch (e) {
       setMessage((e as Error).message);
@@ -188,7 +192,7 @@ export function Admin({
         SEARCH CURRENT VIEW
         <input value={search} onChange={(e) => setSearch(e.target.value)} />
       </label>
-      {templates[tab] && tab!=="customers" && (
+      {templates[tab] && tab !== "customers" && (
         <button
           onClick={() => setEdit(JSON.stringify(templates[tab], null, 2))}
         >
@@ -218,7 +222,7 @@ export function Admin({
             EDITABLE FIELDS · PRICES ARE INTEGER EURO CENTS. DURATIONS ARE
             MINUTES.
           </p>
-          <RecordFields value={edit} change={setEdit}/>
+          <RecordFields value={edit} change={setEdit} />
           <button className="primary" disabled={busy}>
             SAVE RECORD
           </button>
@@ -312,8 +316,16 @@ export function Admin({
                     </pre>
                   </td>
                   <td>
-                    {tab==="customers"&&<button onClick={()=>action("admin/history",{email:row.email})}>VIEW HISTORY</button>}
-                {templates[tab] && (
+                    {tab === "customers" && (
+                      <button
+                        onClick={() =>
+                          action("admin/history", { email: row.email })
+                        }
+                      >
+                        VIEW HISTORY
+                      </button>
+                    )}
+                    {templates[tab] && (
                       <button
                         onClick={() => setEdit(JSON.stringify(row, null, 2))}
                       >
@@ -703,4 +715,98 @@ function Calendar({ rows }: { rows: Row[] }) {
   );
 }
 
-function RecordFields({value,change}:{value:string;change:(v:string)=>void}){let record:Row;try{record=JSON.parse(value);}catch{return <textarea className="admin-editor" aria-label="Record fields" value={value} onChange={e=>change(e.target.value)}/>;}return <div>{Object.entries(record).map(([key,v])=>{if(['created_at','updated_at','options','variants'].includes(key))return null;const set=(next:unknown)=>change(JSON.stringify({...record,[key]:next},null,2));if(typeof v==='boolean')return <label className="check" key={key}><input type="checkbox" checked={v} onChange={e=>set(e.target.checked)}/>{key.replaceAll('_',' ').toUpperCase()}</label>;if(v!==null&&typeof v==='object')return <label key={key}>{key.toUpperCase()} · JSON SETTINGS<textarea defaultValue={JSON.stringify(v,null,2)} onBlur={e=>{try{set(JSON.parse(e.target.value));}catch{e.target.setCustomValidity('Enter valid JSON');e.target.reportValidity();}}}/></label>;const numeric=typeof v==='number'||['stock','price_cents','sale_price_cents','duration_minutes','surcharge_cents'].includes(key);return <label key={key}>{key.replaceAll('_',' ').toUpperCase()}{numeric?' · INTEGER VALUE':''}<input type={numeric?'number':['opens','closes'].includes(key)?'time':key==='image_url'?'url':'text'} value={v===null?'':String(v)} onChange={e=>set(e.target.value===''?null:numeric?Number(e.target.value):e.target.value)}/></label>;})}</div>;}
+function RecordFields({
+  value,
+  change,
+}: {
+  value: string;
+  change: (v: string) => void;
+}) {
+  let record: Row;
+  try {
+    record = JSON.parse(value);
+  } catch {
+    return (
+      <textarea
+        className="admin-editor"
+        aria-label="Record fields"
+        value={value}
+        onChange={(e) => change(e.target.value)}
+      />
+    );
+  }
+  return (
+    <div>
+      {Object.entries(record).map(([key, v]) => {
+        if (["created_at", "updated_at", "options", "variants"].includes(key))
+          return null;
+        const set = (next: unknown) =>
+          change(JSON.stringify({ ...record, [key]: next }, null, 2));
+        if (typeof v === "boolean")
+          return (
+            <label className="check" key={key}>
+              <input
+                type="checkbox"
+                checked={v}
+                onChange={(e) => set(e.target.checked)}
+              />
+              {key.replaceAll("_", " ").toUpperCase()}
+            </label>
+          );
+        if (v !== null && typeof v === "object")
+          return (
+            <label key={key}>
+              {key.toUpperCase()} · JSON SETTINGS
+              <textarea
+                defaultValue={JSON.stringify(v, null, 2)}
+                onBlur={(e) => {
+                  try {
+                    set(JSON.parse(e.target.value));
+                  } catch {
+                    e.target.setCustomValidity("Enter valid JSON");
+                    e.target.reportValidity();
+                  }
+                }}
+              />
+            </label>
+          );
+        const numeric =
+          typeof v === "number" ||
+          [
+            "stock",
+            "price_cents",
+            "sale_price_cents",
+            "duration_minutes",
+            "surcharge_cents",
+          ].includes(key);
+        return (
+          <label key={key}>
+            {key.replaceAll("_", " ").toUpperCase()}
+            {numeric ? " · INTEGER VALUE" : ""}
+            <input
+              type={
+                numeric
+                  ? "number"
+                  : ["opens", "closes"].includes(key)
+                    ? "time"
+                    : key === "image_url"
+                      ? "url"
+                      : "text"
+              }
+              value={v === null ? "" : String(v)}
+              onChange={(e) =>
+                set(
+                  e.target.value === ""
+                    ? null
+                    : numeric
+                      ? Number(e.target.value)
+                      : e.target.value,
+                )
+              }
+            />
+          </label>
+        );
+      })}
+    </div>
+  );
+}
