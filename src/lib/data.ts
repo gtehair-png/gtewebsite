@@ -1,6 +1,7 @@
 import "server-only";
 import { db, configured } from "./server";
 import {
+  policies,
   initialProducts,
   initialServices,
   type Product,
@@ -12,6 +13,13 @@ export async function catalogue() {
       products: initialProducts,
       services: initialServices,
       connected: false,
+      bookingPolicy: { version: "1", content: policies, approved: false },
+      deposit: 500,
+      fulfilment: {
+        collection_enabled: false,
+        delivery_enabled: false,
+        delivery_cents: null,
+      },
     };
   const [{ data: products, error: p }, { data: services, error: s }] =
     await Promise.all([
@@ -27,7 +35,27 @@ export async function catalogue() {
         .order("sort_order"),
     ]);
   if (p || s) throw new Error("The catalogue is temporarily unavailable.");
+  const { data: settings } = await db()
+    .from("business_settings")
+    .select("key,value")
+    .in("key", ["policies", "booking", "fulfilment"]);
+  const policy = settings?.find((s) => s.key === "policies")?.value;
+  const booking = settings?.find((s) => s.key === "booking")?.value;
   return {
+    bookingPolicy: {
+      version: policy?.version || "1",
+      content:
+        Array.isArray(policy?.content) && policy.content.length
+          ? policy.content
+          : policies,
+      approved: policy?.approved === true,
+    },
+    deposit: booking?.deposit_cents ?? 500,
+    fulfilment: settings?.find((s) => s.key === "fulfilment")?.value || {
+      collection_enabled: false,
+      delivery_enabled: false,
+      delivery_cents: null,
+    },
     products: products as Product[],
     services: (services || []).map((s) => ({
       ...s,

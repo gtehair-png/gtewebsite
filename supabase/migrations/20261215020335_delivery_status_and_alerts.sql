@@ -1,0 +1,11 @@
+begin;
+alter table email_logs add column delivery_status text,add column delivery_at timestamptz;
+create function public.record_email_delivery(p_event text,p_type text,p_provider text,p_when timestamptz) returns void language plpgsql set search_path=public as $$begin insert into webhook_events(id,type) values('resend:'||p_event,p_type) on conflict do nothing;if not found then return;end if;update email_logs set delivery_status=p_type,delivery_at=p_when where provider_id=p_provider and (delivery_at is null or delivery_at<p_when);end $$;
+create function public.queue_alerts() returns void language plpgsql set search_path=public as $$declare v record;threshold integer;begin
+ select (value->>'low_stock_threshold')::integer into threshold from business_settings where key='inventory';
+ if threshold is not null then for v in select p.name,x.id,x.stock from product_variants x join products p on p.id=x.product_id where x.active and p.active and x.stock<=threshold loop
+ insert into email_logs(dedupe_key,recipient,kind,subject,payload) values('low-stock:'||v.id||':'||current_date,'BUSINESS','alert','GTE Hair | Low Stock',jsonb_build_object('text',v.name||' has '||v.stock||' units available.')) on conflict do nothing;end loop;end if;
+ end $$;
+create function public.notify_payment_failure(p_event text,p_kind text,p_id uuid) returns void language plpgsql set search_path=public as $$begin insert into webhook_events(id,type) values(p_event,'payment_failed') on conflict do nothing;if not found then return;end if;insert into email_logs(dedupe_key,recipient,kind,subject,payload) values(p_event||':alert','BUSINESS','alert','GTE Hair | Payment Failed',jsonb_build_object('text','A '||p_kind||' checkout did not complete payment. Reference: '||p_id));end $$;
+do $$declare f record;begin for f in select p.oid::regprocedure as signature from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('record_email_delivery','queue_alerts','notify_payment_failure') loop execute format('revoke all on function %s from public, anon, authenticated',f.signature);execute format('grant execute on function %s to service_role',f.signature);end loop;end $$;
+commit;

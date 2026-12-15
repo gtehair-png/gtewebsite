@@ -1,4 +1,5 @@
 import "server-only";
+import { env, required } from "./env";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
@@ -6,8 +7,7 @@ import Stripe from "stripe";
 import { createHash } from "node:crypto";
 export const configured = () =>
   Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SECRET_KEY,
   );
 export function db() {
   if (!configured())
@@ -16,14 +16,14 @@ export function db() {
     );
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    process.env.SUPABASE_SECRET_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 }
 export function stripe() {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = required("STRIPE_SECRET_KEY");
   if (!key) throw new Error("Payments are not available yet.");
-  if (!key.startsWith("sk_test_") && process.env.ALLOW_LIVE_PAYMENTS !== "true")
+  if (!key.startsWith("sk_test_") && env().ENABLE_LIVE_PAYMENTS !== "true")
     throw new Error("Live payments have not been approved.");
   return new Stripe(key);
 }
@@ -70,7 +70,12 @@ export async function rpc<T = unknown>(
   args: Record<string, unknown> = {},
 ) {
   const { data, error } = await db().rpc(name, args);
-  if (error) throw new Error(error.message);
+  if (error)
+    throw new Error(
+      error.code === "P0001"
+        ? error.message
+        : "The database service is temporarily unavailable. Please try again.",
+    );
   return data as T;
 }
 export async function limit(request: Request, bucket: string, max = 15) {
