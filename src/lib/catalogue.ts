@@ -25,6 +25,7 @@ export type Product = {
   price_cents: number;
   sale_price_cents: number | null;
   image_url: string | null;
+  back_image_url?: string | null;
   active: boolean;
   variants: Variant[];
 };

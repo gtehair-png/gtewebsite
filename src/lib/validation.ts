@@ -45,6 +45,7 @@ export const productInput = z
     sale_price_cents: z.int().positive().nullable(),
     active: z.boolean(),
     image_url: z.url().nullable(),
+    back_image_url: z.url().nullable().optional(),
   })
   .refine(
     (v) => v.sale_price_cents === null || v.sale_price_cents < v.price_cents,

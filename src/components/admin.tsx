@@ -14,6 +14,7 @@ const templates: Record<string, Row> = {
     price_cents: 0,
     sale_price_cents: null,
     image_url: null,
+    back_image_url: null,
     active: false,
   },
   product_variants: {
@@ -944,7 +945,7 @@ function RecordFields({
                   ? "number"
                   : ["opens", "closes"].includes(key)
                     ? "time"
-                    : key === "image_url"
+                    : ["image_url", "back_image_url"].includes(key)
                       ? "url"
                       : "text"
               }
@@ -988,9 +989,11 @@ function ProductPhoto({
   uploadingChanged: (v: boolean) => void;
 }) {
   const [uploading, setUploading] = useState(false);
+  const [photoSide, setPhotoSide] = useState("image_url");
   const product = JSON.parse(edit) as Row;
   return (
     <div className="admin-photo">
+      <label>PHOTO POSITION<select value={photoSide} onChange={(e) => setPhotoSide(e.target.value)} disabled={uploading}><option value="image_url">1 · FRONT</option><option value="back_image_url">2 · BACK</option></select></label>
       <label>
         PRODUCT PHOTOGRAPH
         <input
@@ -1029,7 +1032,7 @@ function ProductPhoto({
               change((current) =>
                 current && JSON.parse(current).id === product.id
                   ? JSON.stringify(
-                      { ...JSON.parse(current), image_url: upload.publicUrl },
+                      { ...JSON.parse(current), [photoSide]: upload.publicUrl },
                       null,
                       2,
                     )

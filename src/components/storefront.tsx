@@ -416,14 +416,15 @@ function ProductDetails({
 }) {
   const variants = p.variants.filter((v) => v.active);
   const [variant, setVariant] = useState(variants[0]?.id || ""),
-    [quantity, setQuantity] = useState(1);
+    [quantity, setQuantity] = useState(1),
+    [photo, setPhoto] = useState<"front" | "back">("front");
   const v = variants.find((v) => v.id === variant);
   return (
     <Dialog label={p.name} onClose={close}>
       <div className="details-grid">
         <div className="product-image">
           {p.image_url ? (
-            <img src={p.image_url} alt={p.name} />
+            <img src={photo === "back" && p.back_image_url ? p.back_image_url : p.image_url} alt={`${p.name} · ${photo}`} />
           ) : (
             <div className="photo-placeholder">
               <small>
@@ -435,6 +436,7 @@ function ProductDetails({
           )}
         </div>
         <div>
+          {p.back_image_url && <div role="group" aria-label="Product photographs"><button type="button" aria-pressed={photo === "front"} onClick={() => setPhoto("front")}>1 · FRONT</button><button type="button" aria-pressed={photo === "back"} onClick={() => setPhoto("back")}>2 · BACK</button></div>}
           <p className="price">
             {p.sale_price_cents !== null && <del>{eur(p.price_cents)}</del>}{" "}
             {eur(p.sale_price_cents ?? p.price_cents)}
