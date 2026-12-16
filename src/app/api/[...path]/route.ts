@@ -123,7 +123,7 @@ async function handler(request: Request, path: string) {
             metadata: { kind: input.kind, record_id: record.id },
           },
           expires_at: Math.floor(Date.now() / 1000) + 1800,
-          success_url: `${site()}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+          success_url: `${site()}/confirmation?session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${site()}/checkout/cancelled`,
         },
         { idempotencyKey: `${input.kind}:${record.id}` },
