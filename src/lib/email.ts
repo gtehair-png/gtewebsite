@@ -2,6 +2,7 @@ import "server-only";
 import { env } from "./env";
 import { Resend } from "resend";
 import { db, site } from "./server";
+import { paidClientLocation } from "./paid-location";
 import { policies, eur } from "./catalogue";
 const esc = (x: unknown) =>
   String(x ?? "").replace(
@@ -105,6 +106,8 @@ export async function deliverEmails() {
           p.message || "",
         ]);
       }
+      const location = await paidClientLocation(job.kind, p.reference || "");
+      if (location) html = html.replace("</h1>", `</h1><p>TEMPORARY COLLECTION / APPOINTMENT LOCATION: ${esc(location)}</p>`);
       const template = templates[job.kind];
       if (typeof template?.intro === "string")
         html = html.replace("</h1>", `</h1><p>${esc(template.intro)}</p>`);

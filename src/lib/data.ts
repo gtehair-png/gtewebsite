@@ -41,6 +41,7 @@ export async function catalogue() {
     .in("key", ["policies", "booking", "fulfilment"]);
   const policy = settings?.find((s) => s.key === "policies")?.value;
   const booking = settings?.find((s) => s.key === "booking")?.value;
+  const fulfilment = settings?.find((s) => s.key === "fulfilment")?.value;
   return {
     bookingPolicy: {
       version: policy?.version || "1",
@@ -51,10 +52,10 @@ export async function catalogue() {
       approved: policy?.approved === true,
     },
     deposit: booking?.deposit_cents ?? 500,
-    fulfilment: settings?.find((s) => s.key === "fulfilment")?.value || {
-      collection_enabled: false,
-      delivery_enabled: false,
-      delivery_cents: null,
+    fulfilment: {
+      collection_enabled: fulfilment?.collection_enabled === true,
+      delivery_enabled: fulfilment?.delivery_enabled === true,
+      delivery_cents: fulfilment?.delivery_cents ?? null,
     },
     products: (products || []).map(p => ({...p, variants: (p.variants || []).filter((v: {active:boolean}) => v.active)})) as Product[],
     services: (services || []).map((s) => ({

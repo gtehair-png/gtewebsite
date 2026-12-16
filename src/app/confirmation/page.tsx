@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db, stripe } from "@/lib/server";
+import { paidClientLocation } from "@/lib/paid-location";
 import { eur } from "@/lib/catalogue";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -14,7 +15,9 @@ export default async function Confirmation({
   const { session_id } = await searchParams;
   let reference = "",
     confirmed = false,
-    total = 0;
+    total = 0,
+    location: string | null = null,
+    remaining: number | null = null;
   try {
     if (session_id?.startsWith("cs_")) {
       const session = await stripe().checkout.sessions.retrieve(session_id);
@@ -39,7 +42,7 @@ export default async function Confirmation({
         } else {
           const { data } = await db()
             .from("appointment_reservations")
-            .select("id,status,deposit_cents")
+            .select("id,status,deposit_cents,total_cents")
             .eq("id", id)
             .eq("stripe_session", session.id)
             .single();
@@ -50,10 +53,12 @@ export default async function Confirmation({
               .eq("reservation_id", id)
               .single();
             reference = a?.reference || "";
-            total = 500;
+            total = data.deposit_cents;
+            remaining = data.total_cents - data.deposit_cents;
             confirmed = !!reference;
           }
         }
+        if (confirmed) location = await paidClientLocation(kind || "", reference);
       }
     }
   } catch {}
@@ -67,6 +72,8 @@ export default async function Confirmation({
           <p>CONFIRMATION & RECEIPT</p>
           <p className="success-reference">{reference}</p>
           <p>PAID: {eur(total)}</p>
+          {remaining !== null && <p>BALANCE DUE ON THE DAY: {eur(remaining)}</p>}
+          {location && <section aria-label="Your collection or appointment location"><h2>YOUR TEMPORARY LOCATION</h2><p>{location}</p><p>Collect your products or attend your appointment here.</p></section>}
           <p>
             We will email your confirmation and full details. Your reference is
             shown only once payment has been verified.

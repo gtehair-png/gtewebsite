@@ -25,7 +25,7 @@ const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 async function handler(request: Request, path: string) {
   if (
     request.method === "GET" &&
-    !["availability", "admin/data", "admin/export", "catalogue"].includes(path)
+    !["availability", "admin/data", "admin/export", "admin/payment-status", "catalogue"].includes(path)
   )
     return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
   if (request.method === "POST") sameOrigin(request);
@@ -218,6 +218,20 @@ async function handler(request: Request, path: string) {
     if (path === "admin/logout") {
       await (await authClient()).auth.signOut();
       return NextResponse.json({ ok: true });
+    }
+    if (path === "admin/payment-status") {
+      const account = await stripe().accounts.retrieveCurrent();
+      const live = process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") === true;
+      return NextResponse.json({
+        mode: live ? "live" : "test",
+        accountId: account.id,
+        chargesEnabled: account.charges_enabled,
+        payoutsEnabled: account.payouts_enabled,
+        detailsSubmitted: account.details_submitted,
+        publishableMode: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.startsWith("pk_live_") ? "live" : "test",
+        webhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+        customerEmailsEnabled: process.env.EMAIL_TEST_MODE === "false" && process.env.RESEND_DOMAIN_VERIFIED === "true",
+      }, {headers: {"Cache-Control": "no-store"}});
     }
     if (path === "admin/data") {
       const tables = [
